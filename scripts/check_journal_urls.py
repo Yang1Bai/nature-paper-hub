@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 def classify(status):
     if 200 <= status < 300:
         return "ok"
-    if status in (401, 403, 429):
+    if status in (401, 403, 429, 503):
         return "unverified"
     return "failed"
 
@@ -36,7 +36,7 @@ def main():
     urls = sorted({j["url"] for j in specs["journals"].values() if j.get("url")})
     if not urls:
         raise ValueError("No journal URLs found")
-    report = ["# Journal author guide URL check", "", "403/401/429 are unverified, not proof that a page exists.", "",
+    report = ["# Journal author guide URL check", "", "401/403/429 and temporary HTTP 503 responses are unverified, not proof that a page exists.", "",
               "| Status | HTTP | URL |", "|---|---|---|"]
     failures = 0
     for url in urls:
@@ -47,7 +47,7 @@ def main():
             failures += 1
             print(f"::error::Journal URL failed: {status} {url}")
         elif outcome == "unverified":
-            print(f"::warning::Publisher blocked automated verification: {status} {url}")
+            print(f"::warning::Publisher response prevented verification: {status} {url}")
     text = "\n".join(report) + "\n"
     Path("journal-url-report.md").write_text(text, encoding="utf-8")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
